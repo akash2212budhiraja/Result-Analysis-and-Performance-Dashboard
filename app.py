@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 import sqlite3
 import csv
+import os
 
 app = Flask(__name__)
 app.secret_key = "secret123"
@@ -28,13 +29,16 @@ def init_db():
     count = c.fetchone()[0]
 
     if count == 0:
-        with open('sample.csv', 'r') as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                c.execute(
-                    'INSERT INTO students (name, g1, g2, g3) VALUES (?, ?, ?, ?)',
-                    (row['name'], int(row['G1']), int(row['G2']), int(row['G3']))
-                )
+        try:
+            with open('sample.csv', 'r') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    c.execute(
+                        'INSERT INTO students (name, g1, g2, g3) VALUES (?, ?, ?, ?)',
+                        (row['name'], int(row['G1']), int(row['G2']), int(row['G3']))
+                    )
+        except FileNotFoundError:
+            print("sample.csv not found, skipping initial data load")
 
     conn.commit()
     conn.close()
@@ -111,7 +115,7 @@ def dashboard():
     )
 
 
-# ➕ ADD STUDENT (NEW FEATURE)
+# ➕ ADD STUDENT
 @app.route('/add_student', methods=['POST'])
 def add_student():
     if 'user' not in session:
@@ -143,6 +147,8 @@ def logout():
     return redirect(url_for('login'))
 
 
-if __name__ == '__main__':
-    init_db()   # runs only once
-    app.run(debug=True)
+# 🚀 RUN APP (FIXED FOR RENDER)
+if __name__ == "__main__":
+    init_db()
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
